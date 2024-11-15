@@ -1,8 +1,6 @@
 # MCBE-IPC 📡
 
-An IPC[^1] system for MCBE Script API projects
-
-[^1]: Inter-Pack Communication
+An IPC system for MCBE Script API projects
 
 ### Dependencies
 
