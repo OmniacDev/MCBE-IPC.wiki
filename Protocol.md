@@ -52,11 +52,8 @@ export function encode(str: string): string {
 
 2. If character is in the list of invalid characters, encode it to base-64, padded with `0` to a max length of 2, and prefixed by `?`
 
-    After encoding, these `?XX` strings are called **sequences**.
+    > After encoding, these `?XX` strings are called **sequences**.
 
-    <details>
-    <summary>b64_encode</summary>
-   
     ```ts
     function b64_encode(char: string): string {
        let encoded = ''
@@ -66,12 +63,11 @@ export function encode(str: string): string {
        return encoded
     }
     ```
-    </details>
 
-    **Example:**
-    1. `?` is encoded to `-` **(encoded)**
-    2. `-` is padded to `0-` **(padded)**
-    3. `0-` is prefixed to `?0-` **(sequence)**
+    > **Example:**
+    > 1. `?` is encoded to `-` **(encoded)**
+    > 2. `-` is padded to `0-` **(padded)**
+    > 3. `0-` is prefixed to `?0-` **(sequence)**
 
 3. Return the serialized string
 
