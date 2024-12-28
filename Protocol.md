@@ -135,3 +135,120 @@ export function decode(str: string): string {
 // |  '?0-'   |    '?'    |
 // |  '?1t'   |    ']'    |
 ```
+
+## Emitting & Listening
+
+### Constants
+
+```ts
+const FRAG_MAX = 2048
+```
+
+### Types
+
+```ts
+type Payload =
+    | [channel: string, id: string]
+    | [channel: string, id: string, index: number]
+    | [channel: string, id: string, index: number, final: number]
+```
+
+### Emitting
+
+```ts
+function generate_id(): string {
+    const r = (Math.random() * 0x100000000) >>> 0
+    return (
+        (r & 0xff).toString(16).padStart(2, '0') +
+        ((r >> 8) & 0xff).toString(16).padStart(2, '0') +
+        ((r >> 16) & 0xff).toString(16).padStart(2, '0') +
+        ((r >> 24) & 0xff).toString(16).padStart(2, '0')
+    ).toUpperCase()
+}
+
+export function emit(namespace: string, channel: string, args: any) {
+    // generate a random id (used for the listener's buffer)
+    // it doesn't have to be small, but also not too big
+    // most importantly, it has to be random,
+    // otherwise multiple events will overwrite
+    // and everything will pretty much just break
+    const id = generate_id()
+    
+    // serialize the namespace
+    const encoded_namespace = SERDE.encode(namespace)
+    
+    // serialize the arguments
+    const encoded_args_string = SERDE.encode(JSON.stringify(args))
+    
+    // helper function for sending payloads
+    const SEND = function (payload: Payload, data_str: string) {
+        // serialize the payload
+        const encoded_payload = SERDE.encode(JSON.stringify(payload))
+        
+        // send the payload
+        world.getDimension('overworld').runCommand(`scriptevent ${encoded_namespace}:${encoded_payload} ${data_str}`)
+    }
+    
+    // this section is responsible for fragmenting 
+    // the encoded_args_string into multiple scriptevents 
+    // (if it's too long to fit into one)
+    
+    // number of scriptevents sent
+    let len = 0
+    
+    // accumulated string for the next scriptevent
+    let str = ''
+    
+    // byte size of the accumulated string for the next scriptevent
+    let str_size = 0
+    
+    // iterate over each character in the encoded_args_string
+    for (let i = 0; i < encoded_args_string.length; i++) {
+        const char = encoded_args_string[i]
+        const code = char.charCodeAt(0)
+        
+        // calcualate the character's size (in bytes) based on it's code
+        const char_size = code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4
+        
+        // if there is still space in the scriptevent
+        if (str_size + char_size < FRAG_MAX) {
+            // add the character
+            str += char
+            
+            // and update the size of the string (in bytes)
+            str_size += char_size
+        } 
+        // otherwise, if the scriptevent is full
+        else {
+            // send the current string
+            SEND([channel, id, len], str)
+            
+            // increment the number of scriptevents
+            len++
+            
+            // set the current string to the character 
+            // (same as resetting and then adding the character)
+            str = char
+            
+            // and do the same for the string size and character size (in bytes)
+            str_size = char_size
+        }
+    }
+    
+    // this will either be the final string, 
+    // or the first string (if it fits entirely inside one scriptevent)
+    
+    // if the number of scriptevents sent is 0, then this is the first one
+    const is_first = (len === 0)
+    if (is_first) {
+        // we send a payload WITHOUT the index, length, or final, 
+        // since it's the only one being sent
+        SEND([channel, id], str)
+    }
+    // otherwise, this must be the final scriptevent
+    else {
+        // so we send a payload with everything, and 1 for final
+        SEND([channel, id, len, 1], str)
+    }
+}
+```
