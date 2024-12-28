@@ -54,9 +54,9 @@ export function encode(str: string): string {
             const sequence = '?' + padded
                 
             // Example: 
-            // 1. `?` is encoded to `-` (encoded)
-            // 2. `-` is padded to `0-` (padded)
-            // 3. `0-` is prefixed to `?0-` (sequence)
+            // 1. '?' is encoded to '-' (encoded)
+            // 2. '-' is padded to '0-' (padded)
+            // 3. '0-' is prefixed to '?0-' (sequence)
             
             // then add that sequence to the ouput
             result += sequence
@@ -69,15 +69,15 @@ export function encode(str: string): string {
 }
 
 // Example:
-// `[0, "help?", true]` is serialized to `?1r0?0I?0w?0yhelp?0-?0y?0I?0wtrue?1t`
+// '[0, "help?", true]' is serialized to '?1r0?0I?0w?0yhelp?0-?0y?0I?0wtrue?1t'
 //
 // | Character | Sequence |
 // |-----------|----------|
-// |    `[`    |  `?1r`   |
-// |    `,`    |  `?0I`   |
-// |    ` `    |  `?0w`   |
-// |    `"`    |  `?0y`   |
-// |    `?`    |  `?0-`   |
-// |    `]`    |  `?1t`   |
+// |    '['    |  '?1r'   |
+// |    ','    |  '?0I'   |
+// |    ' '    |  '?0w'   |
+// |    '"'    |  '?0y'   |
+// |    '?'    |  '?0-'   |
+// |    ']'    |  '?1t'   |
 ```
 
