@@ -97,9 +97,10 @@ function b64_decode(char: string): string {
 
 export function decode(str: string): string {
     let result = ''
-    // split the string into each encoded character
     
+    // split the string into each encoded character
     const characters = str.match(encoded_regex) ?? []
+    
     // iterate over each "character" in the encoded string (characters can be sequences, such as '?0-')
     for (let i = 0; i < characters.length; i++) {
         const character = characters[i]
