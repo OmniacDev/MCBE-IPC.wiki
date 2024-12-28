@@ -26,9 +26,7 @@ Serializable argument is converted to a string using JSON.stringify
 
 Iterate over each character in the string
 
-<pre>
-<code lang="typescript">
-export function encode(str: string): string {
+<pre lang="typescript"><code>export function encode(str: string): string {
     let result = '';
     <span style="background-color: yellow;">for (let i = 0; i < str.length; i++) {</span>
         const char = str.charAt(i);
@@ -41,9 +39,7 @@ export function encode(str: string): string {
     }
     return result;
 }
-</code>
-</pre>
-
+</code></pre>
 
 ```ts
 export function encode(str: string): string {
