@@ -26,21 +26,6 @@ Serializable argument is converted to a string using JSON.stringify
 
 Iterate over each character in the string
 
-<pre lang="typescript"><code>export function encode(str: string): string {
-    let result = '';
-    <span style="background-color: yellow;">for (let i = 0; i < str.length; i++) {</span>
-        const char = str.charAt(i);
-        const char_code = char.charCodeAt(0);
-        if ((i === 0 && INVALID_START_CODES.includes(char_code)) || INVALID_CODES.includes(char_code)) {
-            result += `?${(b64_encode(char)).padStart(2, '0')}`;
-        } else {
-            result += char;
-        }
-    }
-    return result;
-}
-</code></pre>
-
 ```ts
 export function encode(str: string): string {
    let result = ''
