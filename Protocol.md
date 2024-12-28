@@ -10,8 +10,8 @@ const INVALID_CODES = [
    126, 127
 ]
 
-const sequence_regex = /\?[0-9a-zA-Z.\-]{2}|[^?]+/g
-const encoded_regex = /^\?[0-9a-zA-Z.\-]{2}$/
+const encoded_regex = /\?[0-9a-zA-Z.\-]{2}|[^?]+/g
+const sequence_regex = /^\?[0-9a-zA-Z.\-]{2}$/
 
 const BASE64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-'
 ```
@@ -19,8 +19,6 @@ const BASE64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-
 ### Serialization
 
 **Step 1:** JSON.stringify
-
-Serializable argument is converted to a string using JSON.stringify
 
 **Step 2:** SERDE.encode
 
@@ -35,6 +33,7 @@ function b64_encode(char: string): string {
 
 export function encode(str: string): string {
     let result = ''
+    
     // iterate over every character in the string
     for (let i = 0; i < str.length; i++) {
         const char = str.charAt(i)
@@ -48,8 +47,10 @@ export function encode(str: string): string {
         if ((is_start && is_invalid_start) || is_invalid) {
             // encode it to base-64
             const encoded = b64_encode(char)
+            
             // pad it
             const padded = encoded.padStart(2, '0')
+            
             // and then prefix it with `?`
             const sequence = '?' + padded
                 
@@ -80,4 +81,65 @@ export function encode(str: string): string {
 // |    '?'    |  '?0-'   |
 // |    ']'    |  '?1t'   |
 ```
+
+### Deserialization
+
+**Step 1:** SERDE.decode
+
+```ts
+function b64_decode(char: string): string {
+    let code = 0
+    for (let i = 0; i < enc.length; i++) {
+        code += 64 ** (enc.length - 1 - i) * BASE64.indexOf(enc[i])
+    }
+    return String.fromCharCode(code)
+}
+
+export function decode(str: string): string {
+    let result = ''
+    // split the string into each encoded character
+    
+    const characters = str.match(encoded_regex) ?? []
+    // iterate over each "character" in the encoded string (characters can be sequences, such as '?0-')
+    for (let i = 0; i < characters.length; i++) {
+        const character = characters[i]
+        
+        // test if the encoded character is a sequence (has the form '?XX')
+        const is_sequence = character.startsWith('?') && sequence_regex.test(character)
+        
+        if (is_sequence) {
+            // remove the '?' from the start of the sequence
+            const encoded_character = character.slice(1)
+            
+            // decode the base-64 encoded character
+            const decoded_character = b64_decode(character)
+
+            // Example: 
+            // 1. '?0-' is sliced to '0-' (encoded_character)
+            // 2. '0-' is decoded to '?' (decoded_character)
+            
+            // add that character to the output
+            result += decoded_character
+        }
+        // otherwise, the character is not encoded, so add it to the output
+        else result += character
+    }
+    // return the deserialized string
+    return result
+}
+
+// Example:
+// '?1r0?0I?0w?0yhelp?0-?0y?0I?0wtrue?1t' is deserialized to '[0, "help?", true]'
+//
+// | Sequence | Character |
+// |----------|-----------|
+// |  '?1r'   |    '['    |
+// |  '?0I'   |    ','    |
+// |  '?0w'   |    ' '    |
+// |  '?0y'   |    '"'    |
+// |  '?0-'   |    '?'    |
+// |  '?1t'   |    ']'    |
+```
+
+**Step 2:** JSON.parse
 
