@@ -24,51 +24,57 @@ Serializable argument is converted to a string using JSON.stringify
 
 **Step 2:** SERDE.encode
 
-Iterate over each character in the string
-
 ```ts
 export function encode(str: string): string {
-   let result = ''
-   for (let i = 0; i < str.length; i++) {
-      const char = str.charAt(i)
-      const char_code = char.charCodeAt(0)
-```
-If character is in the list of invalid characters, encode it to base-64, padded with `0` to a max length of 2, and prefixed by `?`
-
-After encoding, these `?XX` strings are called **sequences**.
-```ts
-    if ((i === 0 && INVALID_START_CODES.includes(char_code)) || INVALID_CODES.includes(char_code)) {
-        result += `?${(b64_encode(char)).padStart(2, '0')}`
-    } else {
-        result += char
+    let result = ''
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charAt(i)
+        const char_code = str.charCodeAt(i)
+        
+        const is_start = (i === 0)
+        const is_invalid = INVALID_CODES.includes(char_code)
+        const is_invalid_start = INVALID_START_CODES.includes(char_code)
+        
+        if ((is_start && is_invalid_start) || is_invalid) {
+            const encoded = b64_encode(char)
+            const padded = encoded.padStart(2, '0')
+            const sequence = '?' + padded
+            
+            result += sequence
+        } 
+        else result += char
     }
-```
-<details>
-<summary>b64_encode</summary>
->
-```ts
-function b64_encode(char: string): string {
-   let encoded = ''
-   for (let code = char.charCodeAt(0); code 0; code = Math.floor(code / 64)) {
-      encoded = BASE64[code % 64] + encoded
-   }
-   return encoded
+    return result
 }
 ```
->
-</details>
 
-**Example:**
-1. `?` is encoded to `-` **(base-64)**
-2. `-` is padded to `0-` **(base-64)**
-3. `0-` is prefixed to `?0-` **(sequence)**
+1. Iterate over each character in the string
 
-Return the serialized string
-```ts
-   }
-   return result
-}
-```
+2. If character is in the list of invalid characters, encode it to base-64, padded with `0` to a max length of 2, and prefixed by `?`
+
+    After encoding, these `?XX` strings are called **sequences**.
+
+    <details>
+    <summary>b64_encode</summary>
+   
+    ```ts
+    function b64_encode(char: string): string {
+       let encoded = ''
+       for (let code = char.charCodeAt(0); code > 0; code = Math.floor(code / 64)) {
+          encoded = BASE64[code % 64] + encoded
+       }
+       return encoded
+    }
+    ```
+    </details>
+
+    **Example:**
+    1. `?` is encoded to `-` **(encoded)**
+    2. `-` is padded to `0-` **(padded)**
+    3. `0-` is prefixed to `?0-` **(sequence)**
+
+3. Return the serialized string
+
 **Example:**
 
 `[0, "help?", true]` is serialized to `?1r0?0I?0w?0yhelp?0-?0y?0I?0wtrue?1t`
