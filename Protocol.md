@@ -25,13 +25,18 @@ Serializable argument is converted to a string using JSON.stringify
 **Step 2:** SERDE.encode
 
 Iterate over each character in the string
+
+<br><pre lang="typescript">
+export function encode(str: string): string {
+    let result = ''
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charAt(i)
+        const char_code = char.charCodeAt(0)</pre>
+
 <pre class="line-numbers"><code class="language-typescript">
-    export function encode(str: string): string {
-       let result = ''
-       for (let i = 0; i < str.length; i++) {
-          const char = str.charAt(i)
-          const char_code = char.charCodeAt(0)
+
 </code></pre>
+
 ```ts
 export function encode(str: string): string {
    let result = ''
