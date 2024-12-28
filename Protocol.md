@@ -252,3 +252,105 @@ export function emit(namespace: string, channel: string, args: any) {
     }
 }
 ```
+
+### Listening
+
+```ts
+export function listen(
+    namespace: string,
+    channel: string,
+    callback: (args: any) => void
+    ) {
+    // initialize the buffer for this event
+    const buffer = new Map<string, { size: number; data_strs: string[]; data_size: number }>()
+    
+    // create a scritpevent listener for this event
+    system.afterEvents.scriptEventRecieve.subscribe(event => {
+        const [encoded_namespace, encoded_payload] = event.id.split(':')
+        
+        // decode the namespace
+        const decoded_namespace = SERDE.decode(encoded_namespace)
+        
+        // make sure we have the correct namespace
+        if (decoded_namespace !== namespace) return
+        
+        // decode the payload
+        const decoded_payload = SERDE.decode(encoded_payload)
+        
+        // parse the payload, and get the values
+        const [p_channel, p_id, p_index, p_final] = JSON.parse(decoded_payload)
+
+        // make sure we have the correct channel
+        if (p_channel !== channel) return 
+        
+        // decode the scriptevent's message, this holds all the data being sent
+        const decoded_data = SERDE.decode(event.message)
+        
+        // if the index of the payload is undefined, 
+        // then it must be a single event
+        if (p_index === undefined) {
+            // parse the data, it should be a valid JSON string
+            const args = JSON.parse(decoded_data)
+            
+            // run the callback
+            callback(args)
+        } 
+        // otherwise, the index is defined, so this must be fragmented event
+        else {
+            // get the fragment so far from the buffer (using the random id)
+            let fragment = buffer.get(p_id)
+            
+            // if we don't have a fragment, initialize it
+            if (!fragment) {
+                // create a new fragment, set the size to -1,
+                // because the size is determined when the final payload is recieved
+                // everything else is just empty
+                fragment = { size: -1, data_strs: [], data_size: 0 }
+                
+                // set the fragment
+                buffer.set(p_id, fragment)
+            }
+            
+            // if this is the final payload,
+            // set the fragment's size to it's index + 1
+            if (p_final === 1) fragment.size = p_index + 1
+
+            // put the data into the fragment
+            fragment.data_strs[p_index] = data
+            
+            // add this payload's size to the fragment's
+            fragment.data_size += p_index + 1
+
+            // if the final was recieved then the fragment's size won't be -1
+            const final_recieved = (fragment.size !== -1)
+            
+            // we can efficiently test if all the fragments have been recieved
+            // by using the Gaussian Sum formula.
+            // it's too much to explain here but it works great
+            const all_recieved = fragment.data_size === (fragment.size * (fragment.size + 1)) / 2
+            
+            if (final_recieved && all_recieved) {
+                // now we just reconstruct the full data string
+                
+                let full_str = ''
+                for (let i = 0; i < fragment.data_strs.length; i++) {
+                    // append each data fragment onto the full string
+                    full_str += fragment.data_strs[i]
+                }
+                
+                // deserialize the full string
+                const decoded_string = SERDE.decode(full_str)
+                
+                // parse the decoded string
+                const args = JSON.parse(decoded_string)
+                
+                // run the callback
+                callback(args)
+                
+                // clear up the buffer
+                buffer.delete(p_id)
+            }
+        }
+    })
+}
+```
