@@ -18,10 +18,6 @@ const BASE64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-
 
 ### Serialization
 
-**Step 1:** JSON.stringify
-
-**Step 2:** SERDE.encode
-
 ```ts
 function b64_encode(char: string): string {
     let encoded = ''
@@ -84,8 +80,6 @@ export function encode(str: string): string {
 
 ### Deserialization
 
-**Step 1:** SERDE.decode
-
 ```ts
 function b64_decode(char: string): string {
     let code = 0
@@ -141,6 +135,3 @@ export function decode(str: string): string {
 // |  '?0-'   |    '?'    |
 // |  '?1t'   |    ']'    |
 ```
-
-**Step 2:** JSON.parse
-
