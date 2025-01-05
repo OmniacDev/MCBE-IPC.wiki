@@ -83,8 +83,8 @@ export function encode(str: string): string {
 ```ts
 function b64_decode(char: string): string {
     let code = 0
-    for (let i = 0; i < enc.length; i++) {
-        code += 64 ** (enc.length - 1 - i) * BASE64.indexOf(enc[i])
+    for (let i = 0; i < char.length; i++) {
+        code += 64 ** (char.length - 1 - i) * BASE64.indexOf(char[i])
     }
     return String.fromCharCode(code)
 }
